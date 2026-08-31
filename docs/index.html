@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>J-Alert Web Monitor</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 16px; background: #0b1020; color: #e7ecff; }
+    .row { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px; }
+    input, button { padding:8px; border-radius:8px; border:1px solid #334; background:#111a33; color:#e7ecff; }
+    .card { background:#121a30; border:1px solid #2d3a66; border-radius:10px; padding:12px; margin-bottom:8px; }
+    .meta { color:#a9b7e8; font-size:12px; }
+    pre { background:#0b1020; padding:8px; border-radius:8px; overflow:auto; }
+  </style>
+</head>
+<body>
+  <h1>J-Alert Web Monitor</h1>
+  <div class="row">
+    <input id="apiBase" size="50" placeholder="API Base URL (例: https://your-api.example.com)" />
+    <button id="save">保存</button>
+    <button id="load">再読込</button>
+  </div>
+  <div id="list"></div>
+
+  <script>
+    const apiBaseEl = document.getElementById('apiBase');
+    const listEl = document.getElementById('list');
+    const saveBtn = document.getElementById('save');
+    const loadBtn = document.getElementById('load');
+
+    apiBaseEl.value = localStorage.getItem('apiBase') || '';
+
+    saveBtn.onclick = () => {
+      localStorage.setItem('apiBase', apiBaseEl.value.trim());
+      alert('保存しました');
+    };
+
+    function esc(s){return String(s ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+
+    async function loadAlerts() {
+      const base = apiBaseEl.value.trim();
+      if (!base) return;
+      const res = await fetch(base + '/api/alerts?limit=100');
+      const json = await res.json();
+      const items = json.items || [];
+      listEl.innerHTML = items.map(x => `
+        <div class="card">
+          <div><strong>${esc(x.title)}</strong></div>
+          <div>${esc(x.message || '')}</div>
+          <div class="meta">level=${esc(x.level)} / area=${esc(x.area||'-')} / time=${esc(x.receivedAt)}</div>
+          <details><summary>raw</summary><pre>${esc(JSON.stringify(x.raw, null, 2))}</pre></details>
+        </div>
+      `).join('');
+    }
+
+    loadBtn.onclick = loadAlerts;
+    loadAlerts();
+  </script>
+</body>
+</html>
